@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ШтрихКот</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        /* == ОСНОВНЫЕ СТИЛИ == */
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f2f2f7;
+            color: #000;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* == ЗАГОЛОВОК С ЛОГОТИПОМ == */
+        .header {
+            background-color: #fff;
+            padding: 15px 20px;
+            display: flex; /* Выстраиваем лого и текст в ряд */
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        /* Настройка размера логотипа */
+        .header svg {
+            width: 40px;
+            height: 40px;
+            margin-right: 12px;
+        }
+
+        .header span {
+            font-size: 22px;
+            font-weight: 800; /* Жирный шрифт */
+            letter-spacing: -0.5px;
+        }
+
+        /* == СПИСОК КАРТ == */
+        .container {
+            padding: 15px;
+            padding-bottom: 140px; /* Отступ чтобы кнопка не перекрывала контент */
+        }
+
+        /* Карточка */
+        .card {
+            background: #fff;
+            border-radius: 18px;
+            margin-bottom: 15px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            transition: transform 0.2s;
+        }
+
+        .card:active {
+            transform: scale(0.98); /* Эффект нажатия */
+        }
+
+        .card h3 {
+            margin: 0 0 15px 0;
+            font-size: 19px;
+            font-weight: 700;
+            color: #1c1c1e;
+        }
+
+        .card img {
+            max-width: 100%;
+            height: 85px;
+            object-fit: contain;
+            mix-blend-mode: multiply; /* Убирает белый фон у штрихкода если он есть */
+        }
+
+        .card-number {
+            margin-top: 12px;
+            color: #8e8e93;
+            font-size: 14px;
+            font-family: monospace; /* Шрифт как на банковской карте */
+            letter-spacing: 2px;
+        }
+
+        /* Кнопка удаления (крестик) */
+        .delete-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: #f2f2f7;
+            border: none;
+            color: #ff3b30;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        /* == БАННЕР (РЕКЛАМА) == */
+        .ad-banner {
+            margin: 10px 0;
+            padding: 16px;
+            background: linear-gradient(135deg, #007aff 0%, #00c6ff 100%);
+            border-radius: 16px;
+            color: white;
+            text-align: center;
+            text-decoration: none;
+            display: block;
+            box-shadow: 0 8px 20px rgba(0,122,255,0.3);
+            transform: translateY(0);
+            transition: transform 0.2s;
+        }
+        
+        .ad-banner:active {
+            transform: translateY(2px);
+        }
+
+        .ad-banner strong {
+            display: block;
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+        
+        .ad-banner span {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        /* == ПЛАВАЮЩАЯ КНОПКА + == */
+        .fab {
+            position: fixed;
+            bottom: 30px;
+            right: 25px;
+            width: 64px;
+            height: 64px;
+            background-color: #000; /* Черная кнопка, стильно */
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 32px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            cursor: pointer;
+            border: none;
+            z-index: 1000;
+        }
+
+        /* == МОДАЛЬНОЕ ОКНО == */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 2000;
+            justify-content: center;
+            align-items: flex-end;
+        }
+
+        .modal-content {
+            background-color: #fff;
+            width: 100%;
+            padding: 30px 20px;
+            border-radius: 28px 28px 0 0;
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.1);
+            animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        input {
+            width: 100%;
+            padding: 18px;
+            margin-bottom: 15px;
+            background: #f2f2f7;
+            border: none;
+            border-radius: 14px;
+            font-size: 17px;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        input:focus {
+            background: #fff;
+            box-shadow: 0 0 0 2px #000; /* Черная обводка при вводе */
+        }
+
+        .btn-save {
+            width: 100%;
+            padding: 18px;
+            background-color: #000;
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 17px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .btn-cancel {
+            width: 100%;
+            padding: 18px;
+            background-color: transparent;
+            color: #007aff;
+            border: none;
+            font-size: 17px;
+            font-weight: 500;
+        }
+        
+        /* Пустое состояние */
+        .empty-state {
+            text-align: center;
+            color: #8e8e93;
+            margin-top: 80px;
+            display: none;
+        }
+        
+        .empty-icon {
+            font-size: 60px;
+            margin-bottom: 10px;
+            display: block;
+            opacity: 0.3;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- ЗАГОЛОВОК С ЛОГОТИПОМ -->
+    <div class="header">
+        <!-- Твой логотип от Manus -->
+        <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+            <path d="M256 80C140 80 100 120 100 236C100 352 140 432 256 432C372 432 412 352 412 236C412 120 372 80 256 80Z" fill="black"/>
+            <path d="M130 110L80 20L190 95Z" fill="black"/>
+            <path d="M382 110L432 20L322 95Z" fill="black"/>
+            <circle cx="185" cy="220" r="18" fill="white"/>
+            <circle cx="327" cy="220" r="18" fill="white"/>
+            <path d="M244 265H268L256 280L244 265Z" fill="white"/>
+            <rect x="130" y="260" width="6" height="70" rx="3" fill="white"/>
+            <rect x="144" y="270" width="12" height="50" rx="4" fill="white"/>
+            <rect x="164" y="275" width="4" height="40" rx="2" fill="white"/>
+            <rect x="176" y="280" width="8" height="30" rx="3" fill="white"/>
+            <rect x="376" y="260" width="6" height="70" rx="3" fill="white"/>
+            <rect x="356" y="270" width="12" height="50" rx="4" fill="white"/>
+            <rect x="344" y="275" width="4" height="40" rx="2" fill="white"/>
+            <rect x="328" y="280" width="8" height="30" rx="3" fill="white"/>
+        </svg>
+        <span>ШтрихКот</span>
+    </div>
+
+    <div class="container" id="cards-container">
+        <!-- Сюда добавляются карты -->
+    </div>
+    
+    <div id="empty-msg" class="empty-state">
+        <span class="empty-icon">🐱</span>
+        <p>Здесь пока пусто.<br>Добавь первую карту!</p>
+    </div>
+
+    <!-- РЕКЛАМНЫЙ БАННЕР (Вставь свою ссылку!) -->
+    <!-- Сейчас стоит ссылка на Яндекс для примера -->
+    <a href="https://ya.ru" target="_blank" class="ad-banner" id="promo-banner">
+        <strong>🎁 Получить карту с кэшбэком</strong>
+        <span>Нажми, чтобы забрать бонус</span>
+    </a>
+
+    <!-- КНОПКА + -->
+    <button class="fab" onclick="openModal()">+</button>
+
+    <!-- МОДАЛЬНОЕ ОКНО -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <h3 style="margin-top: 0; margin-bottom: 20px;">Новая карта</h3>
+            <input type="text" id="card-name" placeholder="Название (например: Магнит)">
+            <input type="tel" id="card-number" placeholder="Номер карты (штрихкод)">
+            
+            <button class="btn-save" onclick="saveCard()">Сохранить</button>
+            <button class="btn-cancel" onclick="closeModal()">Отмена</button>
+        </div>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand(); 
+
+        // Загружаем карты из памяти
+        let cards = JSON.parse(localStorage.getItem('strichkot_cards')) || [];
+        
+        const container = document.getElementById('cards-container');
+        const emptyMsg = document.getElementById('empty-msg');
+        const modal = document.getElementById('modal');
+        const nameInput = document.getElementById('card-name');
+        const numberInput = document.getElementById('card-number');
+        const banner = document.getElementById('promo-banner');
+
+        function renderCards() {
+            container.innerHTML = '';
+            
+            if (cards.length === 0) {
+                emptyMsg.style.display = 'block';
+                // Если карт нет, баннер показываем сразу под "пусто"
+                container.appendChild(banner);
+            } else {
+                emptyMsg.style.display = 'none';
+                
+                cards.forEach((card, index) => {
+                    const cardElement = document.createElement('div');
+                    cardElement.className = 'card';
+                    cardElement.innerHTML = `
+                        <button class="delete-btn" onclick="deleteCard(${index})">✕</button>
+                        <h3>${card.name}</h3>
+                        <img src="https://barcode.tec-it.com/barcode.ashx?data=${card.number}&code=Code128&dpi=96" alt="Штрихкод">
+                        <div class="card-number">${card.number}</div>
+                    `;
+                    container.appendChild(cardElement);
+                });
+                
+                // Баннер всегда внизу списка
+                container.appendChild(banner);
+            }
+        }
+
+        function openModal() {
+            modal.style.display = 'flex';
+            setTimeout(() => nameInput.focus(), 100);
+        }
+
+        function closeModal() {
+            modal.style.display = 'none';
+            nameInput.value = '';
+            numberInput.value = '';
+        }
+
+        function saveCard() {
+            const name = nameInput.value.trim();
+            const number = numberInput.value.trim();
+
+            if (!name || !number) {
+                tg.showAlert("Нужно заполнить оба поля!");
+                return;
+            }
+
+            cards.push({ name, number });
+            localStorage.setItem('strichkot_cards', JSON.stringify(cards));
+            
+            renderCards();
+            closeModal();
+            
+            if(tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        }
+
+        function deleteCard(index) {
+            tg.showConfirm("Точно удалить карту?", function(confirmed) {
+                if (confirmed) {
+                    cards.splice(index, 1);
+                    localStorage.setItem('strichkot_cards', JSON.stringify(cards));
+                    renderCards();
+                }
+            });
+        }
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        // Запуск
+        renderCards();
+
+    </script>
+</body>
+</html>
